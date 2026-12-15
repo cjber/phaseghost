@@ -9,7 +9,7 @@ Phase Ghost is a Fabric mod for Minecraft 1.21.1 that adds a floating ghost mob 
 
 ## What it does
 
-- **Phases through blocks**: the Ghost ignores block collisions and never suffocates inside walls, floors or closed doors.
+- **Phases through blocks**: the Ghost ignores block collisions and never suffocates inside walls, floors or closed doors. It also ignores drowning, fire, freezing and other environmental damage.
 - **Four moods**: Playful, Curious, Shy and Grumpy each change how it moves and what it does.
 - **Harmless mischief**: rings bells, toggles wooden doors, trapdoors and fence gates, snuffs out campfires and candles, and closes open doors and gates. It never damages players, mobs or blocks.
 - **Mood changes**: feed it glow berries, sweet berries, cookies or amethyst shards to make it Playful; stare at it to make it Shy; hit it to make it Grumpy. It also changes mood on its own, with nights favoring Playful and Grumpy.

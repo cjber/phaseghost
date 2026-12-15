@@ -13,12 +13,9 @@ public final class ModEntities {
           PhaseGhostMod.id("ghost"),
           EntityType.Builder.of(PhaseGhost::new, MobCategory.AMBIENT)
               .sized(0.7F, 1.3F)
+              .fireImmune()
               .clientTrackingRange(8)
               .build(PhaseGhostMod.id("ghost").toString()));
 
   private ModEntities() {}
-
-  public static void register() {
-    // Static fields register the entity types when the class loads.
-  }
 }

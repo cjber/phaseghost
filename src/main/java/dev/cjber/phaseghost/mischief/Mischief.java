@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
@@ -38,7 +39,7 @@ public final class Mischief {
       Block block = state.getBlock();
       if (block instanceof BellBlock) {
         bells.add(found);
-      } else if (isOpenable(block) && state.hasProperty(BlockStateProperties.OPEN)) {
+      } else if (isOpenable(state)) {
         openables.add(found);
       }
     }
@@ -73,7 +74,7 @@ public final class Mischief {
           && state.hasProperty(BlockStateProperties.LIT)
           && state.getValue(BlockStateProperties.LIT)) {
         lights.add(found);
-      } else if (isOpenable(block)
+      } else if (isOpenable(state)
           && state.hasProperty(BlockStateProperties.OPEN)
           && state.getValue(BlockStateProperties.OPEN)) {
         openables.add(found);
@@ -91,10 +92,15 @@ public final class Mischief {
     return closeOpenable(level, pos, level.getBlockState(pos));
   }
 
-  private static boolean isOpenable(Block block) {
-    return block instanceof DoorBlock
-        || block instanceof TrapDoorBlock
-        || block instanceof FenceGateBlock;
+  private static boolean isOpenable(BlockState state) {
+    Block block = state.getBlock();
+    if (block instanceof DoorBlock) {
+      return state.is(BlockTags.WOODEN_DOORS);
+    }
+    if (block instanceof TrapDoorBlock) {
+      return state.is(BlockTags.WOODEN_TRAPDOORS);
+    }
+    return block instanceof FenceGateBlock;
   }
 
   private static boolean toggleOpen(ServerLevel level, BlockPos pos, BlockState state) {

@@ -5,14 +5,17 @@ import dev.cjber.phaseghost.entity.ModEntities;
 import dev.cjber.phaseghost.entity.PhaseGhost;
 import dev.cjber.phaseghost.item.ModItems;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +24,7 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
@@ -56,9 +60,23 @@ public class PhaseGhostGameTest implements FabricGameTest {
         ghost.getEmotion() == GhostEmotion.PLAYFUL, "A treat should make the Ghost Playful");
     helper.assertTrue(player.getMainHandItem().getCount() == 1, "Feeding should use one treat");
 
-    ghost.hurt(helper.getLevel().damageSources().generic(), 1.0F);
+    float healthBefore = ghost.getHealth();
     helper.assertTrue(
-        ghost.getEmotion() == GhostEmotion.GRUMPY, "Damage should make the Ghost Grumpy");
+        !ghost.hurt(helper.getLevel().damageSources().drown(), 4.0F),
+        "Drowning should not hurt the Ghost");
+    helper.assertTrue(
+        !ghost.hurt(helper.getLevel().damageSources().generic(), 4.0F),
+        "Environmental damage should not hurt the Ghost");
+    helper.assertTrue(
+        ghost.getHealth() == healthBefore, "Environment should leave the Ghost at full health");
+    helper.assertTrue(
+        ghost.getEmotion() == GhostEmotion.PLAYFUL,
+        "Environmental damage should not make the Ghost Grumpy");
+    helper.assertTrue(
+        ghost.hurt(helper.getLevel().damageSources().playerAttack(player), 1.0F),
+        "A player hit should hurt the Ghost");
+    helper.assertTrue(
+        ghost.getEmotion() == GhostEmotion.GRUMPY, "A player hit should make the Ghost Grumpy");
 
     CompoundTag tag = new CompoundTag();
     ghost.saveWithoutId(tag);
@@ -167,6 +185,105 @@ public class PhaseGhostGameTest implements FabricGameTest {
                   + " want >= "
                   + wallExitX);
           helper.assertBlockPresent(Blocks.STONE, 3, 2, 3);
+          helper.succeed();
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void pranksCoverWoodenBlocksOnly(GameTestHelper helper) {
+    BlockPos pos = new BlockPos(2, 2, 3);
+    helper.setBlock(2, 2, 3, Blocks.OAK_TRAPDOOR);
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 1.5F, 2.0F, 3.5F);
+    ghost.setEmotion(GhostEmotion.PLAYFUL, 2000);
+    helper.assertTrue(
+        ghost.tryMischief(helper.getLevel()), "Playful Ghost should toggle the trapdoor");
+    helper.assertTrue(
+        helper.getBlockState(pos).getValue(BlockStateProperties.OPEN), "Trapdoor should open");
+
+    helper.setBlock(2, 2, 3, Blocks.OAK_FENCE_GATE);
+    helper.assertTrue(
+        ghost.tryMischief(helper.getLevel()), "Playful Ghost should toggle the fence gate");
+    helper.assertTrue(
+        helper.getBlockState(pos).getValue(BlockStateProperties.OPEN), "Fence gate should open");
+
+    helper.setBlock(2, 2, 3, Blocks.AIR);
+    helper.setBlock(3, 2, 3, Blocks.IRON_DOOR);
+    helper.assertTrue(
+        !ghost.tryMischief(helper.getLevel()), "Playful Ghost should ignore iron doors");
+    helper.assertTrue(
+        !helper.getBlockState(new BlockPos(3, 2, 3)).getValue(BlockStateProperties.OPEN),
+        "Iron door should stay closed");
+    helper.setBlock(3, 2, 3, Blocks.AIR);
+
+    helper.setBlock(
+        2, 2, 3, Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.LIT, Boolean.TRUE));
+    ghost.setEmotion(GhostEmotion.GRUMPY, 2000);
+    helper.assertTrue(ghost.tryMischief(helper.getLevel()), "Grumpy Ghost should snuff the candle");
+    helper.assertTrue(!helper.getBlockState(pos).getValue(CandleBlock.LIT), "Candle should go out");
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE, timeoutTicks = 120)
+  @SuppressWarnings("removal")
+  public void ghostBecomesShyWhenStaredAt(GameTestHelper helper) {
+    PhaseGhost ghost = helper.spawnWithNoFreeWill(ModEntities.GHOST, 3.0F, 2.0F, 3.0F);
+    ghost.setEmotion(GhostEmotion.CURIOUS, 2000);
+    ServerPlayer player = helper.makeMockServerPlayerInLevel();
+    Vec3 ghostPos = ghost.position();
+    player.moveTo(ghostPos.x, ghostPos.y, ghostPos.z - 4.0, 0.0F, 0.0F);
+    player.lookAt(EntityAnchorArgument.Anchor.EYES, ghost.getEyePosition());
+    helper.runAfterDelay(
+        30,
+        () -> {
+          helper.assertTrue(
+              ghost.getEmotion() == GhostEmotion.SHY,
+              "Staring should make the Ghost Shy, got " + ghost.getEmotion());
+          helper.succeed();
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void moodExpiresOnItsOwn(GameTestHelper helper) {
+    PhaseGhost ghost = helper.spawnWithNoFreeWill(ModEntities.GHOST, 2.0F, 2.0F, 2.0F);
+    ghost.setEmotion(GhostEmotion.PLAYFUL, 1);
+    helper.runAfterDelay(
+        5,
+        () -> {
+          helper.assertTrue(
+              ghost.getEmotionTicks() >= 400,
+              "An expired mood should choose a new duration, got " + ghost.getEmotionTicks());
+          helper.succeed();
+        });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void ghostNaturalSpawnRules(GameTestHelper helper) {
+    for (int x = 2; x <= 4; x++) {
+      for (int y = 2; y <= 4; y++) {
+        for (int z = 2; z <= 4; z++) {
+          if (x == 3 && y == 3 && z == 3) {
+            continue;
+          }
+          helper.setBlock(x, y, z, Blocks.STONE);
+        }
+      }
+    }
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 3.0F, 3.0F, 3.0F);
+    helper.setDayTime(6000);
+    helper.assertTrue(
+        ghost.checkSpawnRules(helper.getLevel(), MobSpawnType.SPAWN_EGG),
+        "Spawn eggs should always spawn a Ghost");
+    helper.assertTrue(
+        !ghost.checkSpawnRules(helper.getLevel(), MobSpawnType.NATURAL),
+        "Ghosts should not spawn naturally by day");
+    helper.setDayTime(18000);
+    helper.runAfterDelay(
+        5,
+        () -> {
+          helper.assertTrue(helper.getLevel().isNight(), "Test time should be night");
+          helper.assertTrue(
+              ghost.checkSpawnRules(helper.getLevel(), MobSpawnType.NATURAL),
+              "Ghosts should spawn naturally at night in the dark");
           helper.succeed();
         });
   }

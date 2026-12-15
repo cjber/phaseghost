@@ -81,6 +81,21 @@ public class PhaseGhost extends FlyingMob {
   }
 
   @Override
+  public boolean isInvulnerableTo(DamageSource source) {
+    return !(source.getEntity() instanceof LivingEntity) || super.isInvulnerableTo(source);
+  }
+
+  @Override
+  protected int decreaseAirSupply(int airSupply) {
+    return airSupply;
+  }
+
+  @Override
+  public boolean canFreeze() {
+    return false;
+  }
+
+  @Override
   protected void checkFallDamage(
       double heightDifference, boolean onGround, BlockState state, BlockPos pos) {}
 

@@ -4,14 +4,14 @@ A ghost mob for Minecraft 1.21.1 on Fabric. It drifts straight through walls, fl
 
 ## What it does
 
-The Ghost is a pale, floating mob that ignores block collisions. It can pass through solid walls, fly through the ground and slip into a sealed room without breaking anything. It never attacks, never breaks blocks and never hurts players or mobs.
+The Ghost is a pale, floating mob that ignores block collisions. It can pass through solid walls, fly through the ground and slip into a sealed room without breaking anything. It never attacks, never breaks blocks and never hurts players or mobs. It also cannot drown, burn, freeze or suffocate.
 
 The Ghost has four moods, and its mood changes what it does:
 
-- **Playful**: follows players and mobs at a trot, circles them, and looks for a bell, door, trapdoor or fence gate nearby. It rings bells and toggles doors, trapdoors and fence gates.
+- **Playful**: follows players and mobs at a trot, circles them, and looks for a bell or wooden door, trapdoor or fence gate nearby. It rings bells and toggles wooden doors, trapdoors and fence gates.
 - **Curious**: trails after nearby players, villagers and animals, keeping a short distance and bobbing its head as it watches them.
 - **Shy**: backs away from anyone close, then drifts into a nearby solid block to hide inside the wall. It comes out when the coast is clear.
-- **Grumpy**: sulks at a distance, snuffs out lit campfires and candles, closes open doors, trapdoors and fence gates, and makes low spooky noises.
+- **Grumpy**: sulks at a distance, snuffs out lit campfires and candles, closes open wooden doors, trapdoors and fence gates, and makes low spooky noises.
 
 Small colored particles above its head show its current mood: hearts for Playful, sparkles for Curious, cloud puffs for Shy and angry marks for Grumpy.
 
@@ -34,4 +34,4 @@ Ghosts spawn rarely in the Overworld at night. You can also use a Ghost Spawn Eg
 
 ## Notes
 
-The Ghost does not trample farmland, push mobs, steal items or damage anything. Doors and gate states it changes can be toggled back by hand, and snuffed campfires and candles can be relit.
+The Ghost does not trample farmland, push mobs, steal items or damage anything. Wooden doors and gate states it changes can be toggled back by hand, and snuffed campfires and candles can be relit.
