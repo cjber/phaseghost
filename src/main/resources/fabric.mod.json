@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "phaseghost",
+	"version": "${version}",
+	"name": "Phase Ghost",
+	"description": "A ghost mob that passes through blocks and plays harmless pranks driven by four moods.",
+	"authors": [
+		"cjber"
+	],
+	"contact": {
+		"homepage": "https://github.com/cjber/phaseghost",
+		"sources": "https://github.com/cjber/phaseghost"
+	},
+	"license": "MIT",
+	"icon": "assets/phaseghost/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.cjber.phaseghost.PhaseGhostMod"
+		],
+		"client": [
+			"dev.cjber.phaseghost.client.PhaseGhostClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.1",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

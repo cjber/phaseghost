@@ -1,0 +1,12 @@
+# Credential metadata only. Unknown lifecycle facts remain visible as gaps.
+sources:
+  - github: cjber/phaseghost
+keys:
+  - id: curseforge-token
+    service: curseforge
+    group: phaseghost
+    owner: cjber
+    locations:
+      - github: CURSEFORGE_TOKEN
+    expires: unknown
+    limit: unknown

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "phaseghost-gametest",
+  "version": "1.0.0",
+  "name": "Phase Ghost game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.cjber.phaseghost.gametest.PhaseGhostGameTest"
+    ]
+  }
+}
