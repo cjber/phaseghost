@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -22,12 +23,12 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -81,10 +82,7 @@ public class PhaseGhost extends FlyingMob {
 
   @Override
   protected void checkFallDamage(
-      double heightDifference,
-      boolean onGround,
-      net.minecraft.world.level.block.state.BlockState state,
-      BlockPos pos) {}
+      double heightDifference, boolean onGround, BlockState state, BlockPos pos) {}
 
   @Override
   protected SoundEvent getAmbientSound() {
@@ -231,14 +229,10 @@ public class PhaseGhost extends FlyingMob {
   }
 
   public static boolean isTreat(ItemStack stack) {
-    return isTreatItem(stack.getItem());
-  }
-
-  private static boolean isTreatItem(Item item) {
-    return item == Items.GLOW_BERRIES
-        || item == Items.SWEET_BERRIES
-        || item == Items.COOKIE
-        || item == Items.AMETHYST_SHARD;
+    return stack.is(Items.GLOW_BERRIES)
+        || stack.is(Items.SWEET_BERRIES)
+        || stack.is(Items.COOKIE)
+        || stack.is(Items.AMETHYST_SHARD);
   }
 
   @Override
@@ -334,10 +328,10 @@ public class PhaseGhost extends FlyingMob {
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
-    if (tag.contains("Emotion", 8)) {
+    if (tag.contains("Emotion", Tag.TAG_STRING)) {
       this.emotion = GhostEmotion.byId(tag.getString("Emotion"));
     }
-    if (tag.contains("EmotionTicks", 3)) {
+    if (tag.contains("EmotionTicks", Tag.TAG_INT)) {
       this.emotionTicks = tag.getInt("EmotionTicks");
     }
     if (this.emotionTicks <= 0) {

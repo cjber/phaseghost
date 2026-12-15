@@ -51,8 +51,7 @@ public final class Mischief {
       BlockPos bellPos = bells.get(pick);
       BlockState bellState = level.getBlockState(bellPos);
       if (bellState.getBlock() instanceof BellBlock bell) {
-        bell.attemptToRing(level, bellPos, Direction.UP);
-        return true;
+        return bell.attemptToRing(level, bellPos, Direction.UP);
       }
       return false;
     }

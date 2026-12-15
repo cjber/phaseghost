@@ -22,6 +22,8 @@ public class GhostMoodGoal extends Goal {
   private final PhaseGhost ghost;
   private int prankCooldown;
   private int actionCooldown;
+  private int hideSpotCooldown;
+  private BlockPos hideSpot;
   private Vec3 wanderTarget;
 
   public GhostMoodGoal(PhaseGhost ghost) {
@@ -53,6 +55,9 @@ public class GhostMoodGoal extends Goal {
     }
     if (this.actionCooldown > 0) {
       this.actionCooldown--;
+    }
+    if (this.hideSpotCooldown > 0) {
+      this.hideSpotCooldown--;
     }
     LivingEntity target = this.ghost.findNearestTarget(TARGET_RANGE);
     switch (this.ghost.getEmotion()) {
@@ -140,9 +145,14 @@ public class GhostMoodGoal extends Goal {
         this.ghost.getLookControl().setLookAt(target, 20.0F, 20.0F);
         return;
       }
-      BlockPos hideSpot = this.findHideSpot(level, ghostPos, target.blockPosition());
-      if (hideSpot != null) {
-        this.steer(Vec3.atCenterOf(hideSpot), 1.2);
+      if (this.hideSpot == null
+          || this.hideSpotCooldown == 0
+          || !level.getBlockState(this.hideSpot).isSolidRender(level, this.hideSpot)) {
+        this.hideSpot = this.findHideSpot(level, ghostPos, target.blockPosition());
+        this.hideSpotCooldown = 20;
+      }
+      if (this.hideSpot != null) {
+        this.steer(Vec3.atCenterOf(this.hideSpot), 1.2);
       } else {
         Vec3 away = this.ghost.position().subtract(target.position());
         if (away.lengthSqr() < 1.0E-4) {
@@ -152,6 +162,7 @@ public class GhostMoodGoal extends Goal {
       }
       this.ghost.getLookControl().setLookAt(target, 30.0F, 30.0F);
     } else {
+      this.hideSpot = null;
       this.steerWander(0.5);
     }
   }

@@ -22,6 +22,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 
 public class PhaseGhostGameTest implements FabricGameTest {
   private static final String EMPTY_STRUCTURE = "fabric-gametest-api-v1:empty";

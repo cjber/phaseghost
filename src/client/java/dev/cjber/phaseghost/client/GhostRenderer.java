@@ -23,6 +23,9 @@ public class GhostRenderer extends MobRenderer<PhaseGhost, GhostModel> {
   @Override
   protected RenderType getRenderType(
       PhaseGhost entity, boolean bodyVisible, boolean translucent, boolean glowing) {
+    if (!bodyVisible) {
+      return glowing ? RenderType.outline(TEXTURE) : null;
+    }
     return RenderType.entityTranslucent(TEXTURE);
   }
 
