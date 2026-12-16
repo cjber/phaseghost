@@ -49,8 +49,7 @@ jobs:
       - name: Publish on GitHub and CurseForge
         uses: Kir-Antipov/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
         with:
-          # TODO: replace 0 with the CurseForge project id before the first release.
-          curseforge-id: 0
+          curseforge-id: 1879291
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           github-tag: ${{ github.ref_name }}
