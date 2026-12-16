@@ -1,0 +1,6 @@
+{
+  "name": "Phase Ghost",
+  "summary": "Adds a floating ghost mob that drifts through blocks and plays harmless pranks driven by four moods.",
+  "categories": ["Mobs", "Adventure", "Game Mechanics"],
+  "game_versions": ["1.21.1"]
+}
