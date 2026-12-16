@@ -38,7 +38,7 @@ jobs:
           fi
           minecraft=$(sed -n 's/^minecraft_version=//p' gradle.properties)
           mkdir -p build/release
-          awk -v v="$version" '/^## \\[/ { on = index($0, "## [" v "]") == 1; next } on' CHANGELOG.md > build/release/notes.md
+          awk -v v="$version" '/^## \[/ { on = index($0, "## [" v "]") == 1; next } on' CHANGELOG.md > build/release/notes.md
           if ! grep -q '[^[:space:]]' build/release/notes.md; then
             echo "::error::CHANGELOG.md has no section for $version."
             exit 1
