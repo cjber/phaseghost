@@ -35,3 +35,7 @@ Ghosts spawn rarely in the Overworld at night. You can also use a Ghost Spawn Eg
 ## Notes
 
 The Ghost does not trample farmland, push mobs, steal items or damage anything. Wooden doors and gate states it changes can be toggled back by hand, and snuffed campfires and candles can be relit.
+
+## Screenshots
+
+![A Phase Ghost drifting through a wall in game](screenshots/ghost-in-game.png)
