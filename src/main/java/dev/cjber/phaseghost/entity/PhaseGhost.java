@@ -1,5 +1,7 @@
 package dev.cjber.phaseghost.entity;
 
+import dev.cjber.phaseghost.PhaseGhostMod;
+import dev.cjber.phaseghost.config.GhostConfig;
 import dev.cjber.phaseghost.entity.goal.GhostMoodGoal;
 import dev.cjber.phaseghost.mischief.Mischief;
 import net.minecraft.core.BlockPos;
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -36,13 +39,11 @@ public class PhaseGhost extends FlyingMob {
   private static final int TREAT_MOOD_TICKS = 600;
   private static final int HURT_MOOD_TICKS = 600;
   private static final int SHY_MOOD_TICKS = 300;
-  private static final int MIN_MOOD_TICKS = 400;
-  private static final int MAX_MOOD_TICKS = 800;
   private static final double STARE_DISTANCE_SQR = 12.0 * 12.0;
   private static final double STARE_DOT = 0.97;
 
   private GhostEmotion emotion = GhostEmotion.CURIOUS;
-  private int emotionTicks = MIN_MOOD_TICKS;
+  private int emotionTicks = GhostConfig.defaults().minMoodTicks;
   private int staredTicks;
 
   @SuppressWarnings("this-escape")
@@ -82,6 +83,9 @@ public class PhaseGhost extends FlyingMob {
 
   @Override
   public boolean isInvulnerableTo(DamageSource source) {
+    if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+      return super.isInvulnerableTo(source);
+    }
     return !(source.getEntity() instanceof LivingEntity) || super.isInvulnerableTo(source);
   }
 
@@ -275,32 +279,12 @@ public class PhaseGhost extends FlyingMob {
 
   public void chooseNextEmotion() {
     RandomSource random = this.getRandom();
-    long dayTime = this.level().getDayTime() % 24000L;
-    boolean night = dayTime >= 13000L && dayTime <= 23000L;
-    GhostEmotion[] pool;
-    if (night) {
-      pool =
-          new GhostEmotion[] {
-            GhostEmotion.PLAYFUL,
-            GhostEmotion.PLAYFUL,
-            GhostEmotion.GRUMPY,
-            GhostEmotion.GRUMPY,
-            GhostEmotion.CURIOUS,
-            GhostEmotion.SHY
-          };
-    } else {
-      pool =
-          new GhostEmotion[] {
-            GhostEmotion.CURIOUS,
-            GhostEmotion.CURIOUS,
-            GhostEmotion.PLAYFUL,
-            GhostEmotion.SHY,
-            GhostEmotion.GRUMPY
-          };
-    }
-    this.setEmotion(
-        pool[random.nextInt(pool.length)],
-        MIN_MOOD_TICKS + random.nextInt(MAX_MOOD_TICKS - MIN_MOOD_TICKS + 1));
+    boolean night = MoodTable.isNight(this.level().getDayTime());
+    GhostEmotion chosen = MoodTable.choose(night, random.nextInt(MoodTable.totalWeight(night)));
+    GhostConfig config = PhaseGhostMod.config();
+    int min = config.minMoodTicks;
+    int max = config.maxMoodTicks;
+    this.setEmotion(chosen, min + random.nextInt(max - min + 1));
   }
 
   public LivingEntity findNearestTarget(double range) {
@@ -326,9 +310,10 @@ public class PhaseGhost extends FlyingMob {
   }
 
   public boolean tryMischief(ServerLevel level) {
+    int radius = PhaseGhostMod.config().prankRadius;
     return switch (this.emotion) {
-      case PLAYFUL -> Mischief.playful(level, this.blockPosition(), this.getRandom());
-      case GRUMPY -> Mischief.grumpy(level, this.blockPosition(), this.getRandom());
+      case PLAYFUL -> Mischief.playful(level, this.blockPosition(), this.getRandom(), radius);
+      case GRUMPY -> Mischief.grumpy(level, this.blockPosition(), this.getRandom(), radius);
       case CURIOUS, SHY -> false;
     };
   }

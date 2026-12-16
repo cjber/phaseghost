@@ -1,4 +1,8 @@
 {
   "entity.phaseghost.ghost": "Ghost",
-  "item.phaseghost.ghost_spawn_egg": "Ghost Spawn Egg"
+  "item.phaseghost.ghost_spawn_egg": "Ghost Spawn Egg",
+  "advancements.phaseghost.befriend_ghost.title": "A Familiar Spirit",
+  "advancements.phaseghost.befriend_ghost.description": "Feed a Ghost glow berries, sweet berries, a cookie or an amethyst shard.",
+  "advancements.phaseghost.ruffled_ghost.title": "Ruffled",
+  "advancements.phaseghost.ruffled_ghost.description": "Hit a Ghost and see its grumpy side."
 }

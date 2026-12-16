@@ -15,25 +15,28 @@ import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public final class Mischief {
-  public static final int RADIUS = 4;
   private static final int VERTICAL_RADIUS = 3;
 
   private Mischief() {}
 
-  public static boolean playful(ServerLevel level, BlockPos center, RandomSource random) {
+  public static boolean playful(
+      ServerLevel level, BlockPos center, RandomSource random, int radius) {
     List<BlockPos> bells = new ArrayList<>();
     List<BlockPos> openables = new ArrayList<>();
+    List<BlockPos> levers = new ArrayList<>();
     for (BlockPos pos :
         BlockPos.betweenClosed(
-            center.offset(-RADIUS, -VERTICAL_RADIUS, -RADIUS),
-            center.offset(RADIUS, VERTICAL_RADIUS, RADIUS))) {
+            center.offset(-radius, -VERTICAL_RADIUS, -radius),
+            center.offset(radius, VERTICAL_RADIUS, radius))) {
       BlockPos found = pos.immutable();
       BlockState state = level.getBlockState(found);
       Block block = state.getBlock();
@@ -41,9 +44,11 @@ public final class Mischief {
         bells.add(found);
       } else if (isOpenable(state)) {
         openables.add(found);
+      } else if (block instanceof LeverBlock) {
+        levers.add(found);
       }
     }
-    int total = bells.size() + openables.size();
+    int total = bells.size() + openables.size() + levers.size();
     if (total == 0) {
       return false;
     }
@@ -56,21 +61,29 @@ public final class Mischief {
       }
       return false;
     }
-    BlockPos pos = openables.get(pick - bells.size());
-    return toggleOpen(level, pos, level.getBlockState(pos));
+    pick -= bells.size();
+    if (pick < openables.size()) {
+      BlockPos pos = openables.get(pick);
+      return toggleOpen(level, pos, level.getBlockState(pos));
+    }
+    BlockPos pos = levers.get(pick - openables.size());
+    return toggleLever(level, pos, level.getBlockState(pos));
   }
 
-  public static boolean grumpy(ServerLevel level, BlockPos center, RandomSource random) {
+  public static boolean grumpy(
+      ServerLevel level, BlockPos center, RandomSource random, int radius) {
     List<BlockPos> lights = new ArrayList<>();
     List<BlockPos> openables = new ArrayList<>();
     for (BlockPos pos :
         BlockPos.betweenClosed(
-            center.offset(-RADIUS, -VERTICAL_RADIUS, -RADIUS),
-            center.offset(RADIUS, VERTICAL_RADIUS, RADIUS))) {
+            center.offset(-radius, -VERTICAL_RADIUS, -radius),
+            center.offset(radius, VERTICAL_RADIUS, radius))) {
       BlockPos found = pos.immutable();
       BlockState state = level.getBlockState(found);
       Block block = state.getBlock();
-      if ((block instanceof CampfireBlock || block instanceof CandleBlock)
+      if ((block instanceof CampfireBlock
+              || block instanceof CandleBlock
+              || block instanceof CandleCakeBlock)
           && state.hasProperty(BlockStateProperties.LIT)
           && state.getValue(BlockStateProperties.LIT)) {
         lights.add(found);
@@ -110,6 +123,19 @@ public final class Mischief {
     boolean open = !state.getValue(BlockStateProperties.OPEN);
     level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
     playOpenableSound(level, pos, state.getBlock(), open);
+    return true;
+  }
+
+  private static boolean toggleLever(ServerLevel level, BlockPos pos, BlockState state) {
+    if (!(state.getBlock() instanceof LeverBlock)
+        || !state.hasProperty(BlockStateProperties.POWERED)) {
+      return false;
+    }
+    boolean powered = !state.getValue(BlockStateProperties.POWERED);
+    level.setBlock(pos, state.setValue(BlockStateProperties.POWERED, powered), Block.UPDATE_ALL);
+    level.updateNeighborsAt(pos, state.getBlock());
+    level.playSound(
+        null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6F, powered ? 0.6F : 0.5F);
     return true;
   }
 

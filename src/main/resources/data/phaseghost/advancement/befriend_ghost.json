@@ -1,0 +1,48 @@
+{
+  "criteria": {
+    "fed_ghost": {
+      "trigger": "minecraft:player_interacted_with_entity",
+      "conditions": {
+        "item": {
+          "items": [
+            "minecraft:glow_berries",
+            "minecraft:sweet_berries",
+            "minecraft:cookie",
+            "minecraft:amethyst_shard"
+          ]
+        },
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "phaseghost:ghost"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:glow_berries",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.phaseghost.befriend_ghost.title"
+    },
+    "description": {
+      "translate": "advancements.phaseghost.befriend_ghost.description"
+    },
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "fed_ghost"
+    ]
+  ],
+  "sends_telemetry_event": false
+}
