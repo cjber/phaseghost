@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-16
+
 - Add the Ghost mob, which drifts through walls, floors and doors.
 - Give the Ghost four moods (Playful, Curious, Shy and Grumpy) with different movement and mischief.
 - Add harmless pranks: ringing bells, toggling wooden doors, trapdoors and fence gates, and snuffing out campfires and candles.
