@@ -1,15 +1,18 @@
 package dev.cjber.phaseghost.gametest;
 
+import dev.cjber.phaseghost.PhaseGhostMod;
 import dev.cjber.phaseghost.entity.GhostEmotion;
 import dev.cjber.phaseghost.entity.ModEntities;
 import dev.cjber.phaseghost.entity.PhaseGhost;
 import dev.cjber.phaseghost.item.ModItems;
 import dev.cjber.phaseghost.mischief.Mischief;
+import dev.cjber.phaseghost.mischief.MischiefTags;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -18,18 +21,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
@@ -407,6 +415,189 @@ public class PhaseGhostGameTest implements FabricGameTest {
               "Ghosts should spawn naturally at night in the dark");
           helper.succeed();
         });
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void feedingTreatsBefriendsTheGhost(GameTestHelper helper) {
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 2.0F, 2.0F, 2.0F);
+    Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKIE, 5));
+    int needed = PhaseGhostMod.config().treatsToBefriend;
+    for (int fed = 1; fed < needed; fed++) {
+      ghost.interact(player, InteractionHand.MAIN_HAND);
+      helper.assertTrue(!ghost.isBefriended(), "Ghost should not bond after " + fed + " treats");
+      helper.assertTrue(ghost.getTreatsFed() == fed, "Treats fed should count up");
+    }
+    ghost.interact(player, InteractionHand.MAIN_HAND);
+    helper.assertTrue(ghost.isBefriended(), "Ghost should bond after " + needed + " treats");
+    helper.assertTrue(ghost.isPersistenceRequired(), "A friend should never despawn");
+
+    CompoundTag tag = new CompoundTag();
+    ghost.saveWithoutId(tag);
+    PhaseGhost copy = helper.spawn(ModEntities.GHOST, 4.0F, 2.0F, 4.0F);
+    copy.readAdditionalSaveData(tag);
+    helper.assertTrue(copy.isBefriended(), "The bond should survive a save and reload");
+    helper.assertTrue(copy.getTreatsFed() == needed, "The treat count should survive a reload");
+
+    helper.assertTrue(
+        !ghost.hurt(helper.getLevel().damageSources().playerAttack(player), 2.0F),
+        "A friend should not be hurt by its owner");
+    Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
+    helper.assertTrue(
+        ghost.hurt(helper.getLevel().damageSources().playerAttack(stranger), 1.0F),
+        "Other players can still hit a friend");
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  @SuppressWarnings("removal")
+  public void friendFollowsItsOwnerAcrossTheWorld(GameTestHelper helper) {
+    PhaseGhost ghost = helper.spawnWithNoFreeWill(ModEntities.GHOST, 2.0F, 2.0F, 2.0F);
+    ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+    owner.moveTo(helper.absoluteVec(new Vec3(2.0, 2.0, 40.0)));
+    ghost.befriend(owner);
+    helper.assertTrue(
+        ghost.findNearestTarget(16.0) == owner,
+        "A friend should pick its owner as the target even beyond the usual range");
+    for (int roll = 0; roll < 30; roll++) {
+      ghost.chooseNextEmotion();
+      helper.assertTrue(
+          ghost.getEmotion() == GhostEmotion.PLAYFUL || ghost.getEmotion() == GhostEmotion.CURIOUS,
+          "A friend should stay cheerful, got " + ghost.getEmotion());
+    }
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void friendWarnsOfHostileMobsOnly(GameTestHelper helper) {
+    PhaseGhost wild = helper.spawn(ModEntities.GHOST, 2.0F, 2.0F, 2.0F);
+    Zombie zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 5.0F, 2.0F, 5.0F);
+    var cow = helper.spawnWithNoFreeWill(EntityType.COW, 4.0F, 2.0F, 4.0F);
+    helper.assertTrue(wild.warnOfHostiles(helper.getLevel()) == 0, "A wild Ghost never warns");
+    helper.assertTrue(!zombie.hasEffect(MobEffects.GLOWING), "A wild Ghost should not light mobs");
+
+    wild.befriend(helper.makeMockPlayer(GameType.SURVIVAL));
+    helper.assertTrue(wild.warnOfHostiles(helper.getLevel()) == 1, "One hostile is in range");
+    helper.assertTrue(zombie.hasEffect(MobEffects.GLOWING), "The zombie should glow");
+    helper.assertTrue(!cow.hasEffect(MobEffects.GLOWING), "Peaceful mobs should not glow");
+
+    zombie.removeEffect(MobEffects.GLOWING);
+    var far = helper.spawnWithNoFreeWill(EntityType.SKELETON, 2.0F, 2.0F, 2.0F);
+    far.moveTo(wild.getX() + PhaseGhostMod.config().warnRadius + 6.0, wild.getY(), wild.getZ());
+    wild.warnOfHostiles(helper.getLevel());
+    helper.assertTrue(!far.hasEffect(MobEffects.GLOWING), "A distant hostile should not glow");
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void pranksRespectMobGriefingAndConfig(GameTestHelper helper) {
+    BlockPos pos = new BlockPos(3, 2, 3);
+    helper.setBlock(pos, Blocks.OAK_TRAPDOOR);
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 1.5F, 2.0F, 3.5F);
+    ghost.setEmotion(GhostEmotion.PLAYFUL, 2000);
+    GameRules.BooleanValue griefing =
+        helper.getLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING);
+    boolean before = griefing.get();
+    boolean configBefore = PhaseGhostMod.config().pranksEnabled;
+    try {
+      griefing.set(false, helper.getLevel().getServer());
+      helper.assertTrue(!ghost.tryMischief(helper.getLevel()), "No pranks with mobGriefing off");
+      helper.assertTrue(
+          !helper.getBlockState(pos).getValue(BlockStateProperties.OPEN),
+          "The trapdoor should stay shut with mobGriefing off");
+      griefing.set(true, helper.getLevel().getServer());
+      PhaseGhostMod.config().pranksEnabled = false;
+      helper.assertTrue(!ghost.tryMischief(helper.getLevel()), "No pranks when config disables");
+      PhaseGhostMod.config().pranksEnabled = true;
+      helper.assertTrue(ghost.tryMischief(helper.getLevel()), "Pranks run once both allow it");
+    } finally {
+      griefing.set(before, helper.getLevel().getServer());
+      PhaseGhostMod.config().pranksEnabled = configBefore;
+    }
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void tagsDecideWhatGhostsTouch(GameTestHelper helper) {
+    helper.assertTrue(
+        Blocks.OAK_DOOR.defaultBlockState().is(MischiefTags.OPENABLES), "Wooden doors are in");
+    helper.assertTrue(
+        !Blocks.IRON_DOOR.defaultBlockState().is(MischiefTags.OPENABLES), "Iron doors are out");
+    helper.assertTrue(
+        Blocks.BIRCH_DOOR.defaultBlockState().is(MischiefTags.OFF_LIMITS),
+        "The test datapack lists the birch door as off limits");
+
+    helper.setBlock(2, 2, 3, Blocks.BIRCH_DOOR);
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 1.5F, 2.0F, 3.5F);
+    ghost.setEmotion(GhostEmotion.PLAYFUL, 2000);
+    helper.assertTrue(
+        !ghost.tryMischief(helper.getLevel()), "An off-limits door should be left alone");
+    helper.assertTrue(
+        !helper.getBlockState(new BlockPos(2, 2, 3)).getValue(BlockStateProperties.OPEN),
+        "The off-limits door should stay closed");
+    helper.setBlock(2, 2, 3, Blocks.OAK_DOOR);
+    helper.assertTrue(ghost.tryMischief(helper.getLevel()), "An ordinary door is still fair game");
+
+    var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+    helper.assertTrue(
+        registry.getTag(MischiefTags.HAUNTED).map(set -> set.size() == 6).orElse(false),
+        "The haunted structure tag should list the vanilla haunted structures");
+    helper.succeed();
+  }
+
+  @GameTest(template = EMPTY_STRUCTURE)
+  public void playfulGhostPlaysNoteBlocksAndTurnsFramedItems(GameTestHelper helper) {
+    BlockPos notePos = new BlockPos(3, 2, 3);
+    helper.setBlock(notePos, Blocks.NOTE_BLOCK);
+    PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 1.5F, 2.0F, 3.5F);
+    helper.assertTrue(
+        Mischief.playful(
+            helper.getLevel(),
+            helper.absolutePos(new BlockPos(1, 2, 3)),
+            RandomSource.create(1L),
+            4),
+        "A note block with open air above should be played");
+    helper.assertTrue(
+        helper.getBlockState(notePos).getBlock() instanceof NoteBlock
+            && helper.getBlockState(notePos).getValue(NoteBlock.NOTE) == 0,
+        "Playing a note block should not retune it");
+
+    helper.setBlock(3, 3, 3, Blocks.STONE);
+    helper.assertTrue(
+        !helper.getBlockState(notePos).getValue(NoteBlock.INSTRUMENT).worksAboveNoteBlock(),
+        "The covered note block is not a mob head instrument");
+    helper.assertTrue(
+        !Mischief.playful(
+            helper.getLevel(),
+            helper.absolutePos(new BlockPos(1, 2, 3)),
+            RandomSource.create(1L),
+            4),
+        "A covered note block cannot sound, so it is not a prank");
+    helper.setBlock(notePos, Blocks.AIR);
+    helper.setBlock(3, 3, 3, Blocks.AIR);
+
+    BlockPos wall = new BlockPos(3, 2, 3);
+    helper.setBlock(wall, Blocks.STONE);
+    ItemFrame frame =
+        new ItemFrame(
+            helper.getLevel(),
+            helper.absolutePos(new BlockPos(2, 2, 3)),
+            net.minecraft.core.Direction.WEST);
+    helper.getLevel().addFreshEntity(frame);
+    helper.assertTrue(
+        !Mischief.playful(
+            helper.getLevel(),
+            helper.absolutePos(new BlockPos(1, 2, 3)),
+            RandomSource.create(1L),
+            4),
+        "An empty frame is not a prank");
+    frame.setItem(new ItemStack(Items.COMPASS));
+    ghost.setEmotion(GhostEmotion.PLAYFUL, 2000);
+    int turn = frame.getRotation();
+    helper.assertTrue(ghost.tryMischief(helper.getLevel()), "A framed item should be turned");
+    helper.assertTrue(
+        frame.getRotation() == Math.floorMod(turn + 1, 8), "The framed item turns one step");
+    helper.succeed();
   }
 
   @GameTest(template = EMPTY_STRUCTURE)

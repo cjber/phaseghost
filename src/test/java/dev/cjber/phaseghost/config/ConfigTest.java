@@ -22,6 +22,30 @@ class ConfigTest {
     assertEquals(defaults.prankIntervalTicks, parsed.prankIntervalTicks);
     assertEquals(defaults.minMoodTicks, parsed.minMoodTicks);
     assertEquals(defaults.maxMoodTicks, parsed.maxMoodTicks);
+    assertEquals(defaults.pranksEnabled, parsed.pranksEnabled);
+    assertEquals(defaults.hauntedStructures, parsed.hauntedStructures);
+    assertEquals(defaults.treatsToBefriend, parsed.treatsToBefriend);
+    assertEquals(defaults.warnRadius, parsed.warnRadius);
+  }
+
+  @Test
+  void friendshipAndPrankOptionsHaveSafeDefaultsAndLimits() {
+    GhostConfig defaults = GhostConfig.defaults();
+    assertTrue(defaults.pranksEnabled);
+    assertTrue(defaults.hauntedStructures);
+    assertEquals(3, defaults.treatsToBefriend);
+    assertEquals(12, defaults.warnRadius);
+
+    GhostConfig parsed =
+        ConfigJson.parse(
+            "{\"pranksEnabled\": false, \"treatsToBefriend\": 0, \"warnRadius\": 500}");
+    assertFalse(parsed.pranksEnabled);
+    assertEquals(1, parsed.treatsToBefriend);
+    assertEquals(32, parsed.warnRadius);
+
+    parsed = ConfigJson.parse("{\"treatsToBefriend\": 99, \"warnRadius\": -4}");
+    assertEquals(20, parsed.treatsToBefriend);
+    assertEquals(0, parsed.warnRadius);
   }
 
   @Test

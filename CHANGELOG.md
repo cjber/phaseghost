@@ -7,6 +7,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Feed a Ghost three treats (configurable) to befriend it. A friend follows you anywhere in the world, stays Playful or Curious, never despawns and cannot be hurt by you.
+- A friendly Ghost makes hostile mobs within 12 blocks glow, even through walls.
+- Playful Ghosts play note blocks and turn items in item frames.
+- Ghosts haunt ancient cities, mineshafts, woodland mansions, strongholds and trial chambers, and appear there in the dark at any hour.
+- Pranks stop when the `mobGriefing` game rule is off or `pranksEnabled` is false in the config.
+- Block tags `phaseghost:ghost_openables`, `ghost_levers`, `ghost_bells`, `ghost_note_blocks`, `ghost_snuffables` and `ghost_off_limits`, an entity tag `phaseghost:ghost_ignores` and a structure tag `phaseghost:haunted` let datapacks and other mods choose what Ghosts touch, notice and haunt.
+- New config options `pranksEnabled`, `hauntedStructures`, `treatsToBefriend` and `warnRadius`.
+
+### Fixed
+
+- A door counted as two prank targets, so Ghosts picked doors twice as often as other blocks. Only the lower half counts now.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

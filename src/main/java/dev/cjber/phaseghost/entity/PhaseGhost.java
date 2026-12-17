@@ -4,11 +4,16 @@ import dev.cjber.phaseghost.PhaseGhostMod;
 import dev.cjber.phaseghost.config.GhostConfig;
 import dev.cjber.phaseghost.entity.goal.GhostMoodGoal;
 import dev.cjber.phaseghost.mischief.Mischief;
+import dev.cjber.phaseghost.mischief.MischiefTags;
+import dev.cjber.phaseghost.world.SpawnRule;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -18,6 +23,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,9 +33,11 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -41,10 +51,15 @@ public class PhaseGhost extends FlyingMob {
   private static final int SHY_MOOD_TICKS = 300;
   private static final double STARE_DISTANCE_SQR = 12.0 * 12.0;
   private static final double STARE_DOT = 0.97;
+  private static final int WARN_INTERVAL_TICKS = 20;
+  private static final int WARN_GLOW_TICKS = 60;
+  private static final double OWNER_TARGET_RANGE = 64.0;
 
   private GhostEmotion emotion = GhostEmotion.CURIOUS;
   private int emotionTicks = GhostConfig.defaults().minMoodTicks;
   private int staredTicks;
+  private UUID owner;
+  private int treatsFed;
 
   @SuppressWarnings("this-escape")
   public PhaseGhost(EntityType<? extends PhaseGhost> entityType, Level level) {
@@ -85,6 +100,9 @@ public class PhaseGhost extends FlyingMob {
   public boolean isInvulnerableTo(DamageSource source) {
     if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
       return super.isInvulnerableTo(source);
+    }
+    if (this.isOwner(source.getEntity())) {
+      return true;
     }
     return !(source.getEntity() instanceof LivingEntity) || super.isInvulnerableTo(source);
   }
@@ -136,8 +154,15 @@ public class PhaseGhost extends FlyingMob {
     if (!(level instanceof ServerLevelAccessor serverLevel)) {
       return false;
     }
-    return serverLevel.getLevel().isNight()
-        && level.getMaxLocalRawBrightness(this.blockPosition()) <= 7
+    ServerLevel world = serverLevel.getLevel();
+    boolean haunted =
+        PhaseGhostMod.config().hauntedStructures
+            && world
+                .structureManager()
+                .getStructureWithPieceAt(this.blockPosition(), MischiefTags.HAUNTED)
+                .isValid();
+    return SpawnRule.allowed(
+            world.isNight(), haunted, level.getMaxLocalRawBrightness(this.blockPosition()))
         && super.checkSpawnRules(level, spawnType);
   }
 
@@ -158,6 +183,9 @@ public class PhaseGhost extends FlyingMob {
     }
     if (this.tickCount % 5 == 0) {
       this.updateStare();
+    }
+    if (this.tickCount % WARN_INTERVAL_TICKS == 0) {
+      this.warnOfHostiles(level);
     }
     if (this.tickCount % 25 == 0) {
       ParticleOptions particle = particleFor(this.emotion);
@@ -186,7 +214,7 @@ public class PhaseGhost extends FlyingMob {
   private void updateStare() {
     boolean staredAt = false;
     for (Player player : this.level().players()) {
-      if (player.isSpectator() || !player.isAlive()) {
+      if (player.isSpectator() || !player.isAlive() || this.isOwner(player)) {
         continue;
       }
       if (player.distanceToSqr(this) > STARE_DISTANCE_SQR) {
@@ -224,6 +252,7 @@ public class PhaseGhost extends FlyingMob {
       }
       if (this.level() instanceof ServerLevel serverLevel) {
         this.setEmotion(GhostEmotion.PLAYFUL, TREAT_MOOD_TICKS);
+        this.countTreat(player);
         serverLevel.playSound(
             null,
             this.blockPosition(),
@@ -245,6 +274,65 @@ public class PhaseGhost extends FlyingMob {
       return InteractionResult.sidedSuccess(this.level().isClientSide);
     }
     return super.mobInteract(player, hand);
+  }
+
+  private void countTreat(Player player) {
+    if (this.owner != null) {
+      return;
+    }
+    int needed = PhaseGhostMod.config().treatsToBefriend;
+    this.treatsFed++;
+    if (this.treatsFed >= needed) {
+      this.befriend(player);
+      player.displayClientMessage(Component.translatable("message.phaseghost.befriended"), true);
+    } else {
+      player.displayClientMessage(
+          Component.translatable("message.phaseghost.treats", this.treatsFed, needed), true);
+    }
+  }
+
+  /** Bonds this Ghost to a player: it follows them, stays cheerful and warns of hostile mobs. */
+  public void befriend(Player player) {
+    this.owner = player.getUUID();
+    this.setPersistenceRequired();
+    this.setEmotion(GhostEmotion.PLAYFUL, TREAT_MOOD_TICKS);
+  }
+
+  public boolean isBefriended() {
+    return this.owner != null;
+  }
+
+  public int getTreatsFed() {
+    return this.treatsFed;
+  }
+
+  private boolean isOwner(Entity entity) {
+    return this.owner != null && entity != null && this.owner.equals(entity.getUUID());
+  }
+
+  private Player getOwner() {
+    return this.owner == null ? null : this.level().getPlayerByUUID(this.owner);
+  }
+
+  /** Makes hostile mobs near a befriended Ghost glow, even through walls. Returns how many. */
+  public int warnOfHostiles(ServerLevel level) {
+    int radius = PhaseGhostMod.config().warnRadius;
+    if (this.owner == null || radius <= 0) {
+      return 0;
+    }
+    int warned = 0;
+    for (LivingEntity mob :
+        level.getEntitiesOfClass(
+            LivingEntity.class,
+            this.getBoundingBox().inflate(radius),
+            candidate ->
+                candidate instanceof Enemy
+                    && candidate.isAlive()
+                    && !candidate.getType().is(MischiefTags.IGNORED_ENTITIES))) {
+      mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, WARN_GLOW_TICKS, 0, false, false));
+      warned++;
+    }
+    return warned;
   }
 
   public static boolean isTreat(ItemStack stack) {
@@ -280,7 +368,10 @@ public class PhaseGhost extends FlyingMob {
   public void chooseNextEmotion() {
     RandomSource random = this.getRandom();
     boolean night = MoodTable.isNight(this.level().getDayTime());
-    GhostEmotion chosen = MoodTable.choose(night, random.nextInt(MoodTable.totalWeight(night)));
+    GhostEmotion chosen =
+        this.owner != null
+            ? MoodTable.chooseFriend(random.nextInt(MoodTable.friendWeight()))
+            : MoodTable.choose(night, random.nextInt(MoodTable.totalWeight(night)));
     GhostConfig config = PhaseGhostMod.config();
     int min = config.minMoodTicks;
     int max = config.maxMoodTicks;
@@ -288,6 +379,13 @@ public class PhaseGhost extends FlyingMob {
   }
 
   public LivingEntity findNearestTarget(double range) {
+    Player friend = this.getOwner();
+    if (friend != null
+        && !friend.isSpectator()
+        && friend.isAlive()
+        && this.distanceToSqr(friend) <= OWNER_TARGET_RANGE * OWNER_TARGET_RANGE) {
+      return friend;
+    }
     AABB box = this.getBoundingBox().inflate(range);
     LivingEntity best = null;
     double bestDistance = Double.MAX_VALUE;
@@ -306,11 +404,16 @@ public class PhaseGhost extends FlyingMob {
     return candidate != this
         && candidate.isAlive()
         && !(candidate instanceof PhaseGhost)
+        && !candidate.getType().is(MischiefTags.IGNORED_ENTITIES)
         && !(candidate instanceof Player player && player.isSpectator());
   }
 
   public boolean tryMischief(ServerLevel level) {
-    int radius = PhaseGhostMod.config().prankRadius;
+    GhostConfig config = PhaseGhostMod.config();
+    if (!config.pranksEnabled || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+      return false;
+    }
+    int radius = config.prankRadius;
     return switch (this.emotion) {
       case PLAYFUL -> Mischief.playful(level, this.blockPosition(), this.getRandom(), radius);
       case GRUMPY -> Mischief.grumpy(level, this.blockPosition(), this.getRandom(), radius);
@@ -323,6 +426,10 @@ public class PhaseGhost extends FlyingMob {
     super.addAdditionalSaveData(tag);
     tag.putString("Emotion", this.emotion.id());
     tag.putInt("EmotionTicks", this.emotionTicks);
+    tag.putInt("TreatsFed", this.treatsFed);
+    if (this.owner != null) {
+      tag.put("Owner", NbtUtils.createUUID(this.owner));
+    }
   }
 
   @Override
@@ -331,6 +438,8 @@ public class PhaseGhost extends FlyingMob {
     if (tag.contains("Emotion", Tag.TAG_STRING)) {
       this.emotion = GhostEmotion.byId(tag.getString("Emotion"));
     }
+    this.treatsFed = tag.getInt("TreatsFed");
+    this.owner = tag.contains("Owner") ? NbtUtils.loadUUID(tag.get("Owner")) : null;
     if (tag.contains("EmotionTicks", Tag.TAG_INT)) {
       this.emotionTicks = tag.getInt("EmotionTicks");
     }

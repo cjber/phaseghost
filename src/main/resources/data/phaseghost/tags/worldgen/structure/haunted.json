@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:ancient_city",
+    "minecraft:mineshaft",
+    "minecraft:mineshaft_mesa",
+    "minecraft:mansion",
+    "minecraft:stronghold",
+    "minecraft:trial_chambers"
+  ]
+}

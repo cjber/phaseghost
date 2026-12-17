@@ -44,6 +44,15 @@ class MoodTableTest {
   }
 
   @Test
+  void friendsOnlyChooseCheerfulMoods() {
+    for (int roll = -5; roll < 20; roll++) {
+      GhostEmotion mood = MoodTable.chooseFriend(roll);
+      assertTrue(mood == GhostEmotion.PLAYFUL || mood == GhostEmotion.CURIOUS, mood.toString());
+    }
+    assertEquals(MoodTable.chooseFriend(1), MoodTable.chooseFriend(1 + MoodTable.friendWeight()));
+  }
+
+  @Test
   void emotionIdsRoundTripAndUnknownFallsBackToCurious() {
     for (GhostEmotion emotion : GhostEmotion.values()) {
       assertEquals(emotion, GhostEmotion.byId(emotion.id()));

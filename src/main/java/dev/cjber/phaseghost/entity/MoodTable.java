@@ -18,6 +18,11 @@ public final class MoodTable {
     GhostEmotion.SHY
   };
 
+  /** A befriended Ghost keeps to the cheerful moods around its owner. */
+  private static final GhostEmotion[] FRIEND_POOL = {
+    GhostEmotion.PLAYFUL, GhostEmotion.CURIOUS, GhostEmotion.CURIOUS
+  };
+
   private MoodTable() {}
 
   public static boolean isNight(long dayTime) {
@@ -27,6 +32,14 @@ public final class MoodTable {
 
   public static int totalWeight(boolean night) {
     return night ? NIGHT_POOL.length : DAY_POOL.length;
+  }
+
+  public static int friendWeight() {
+    return FRIEND_POOL.length;
+  }
+
+  public static GhostEmotion chooseFriend(int roll) {
+    return FRIEND_POOL[Math.floorMod(roll, FRIEND_POOL.length)];
   }
 
   public static GhostEmotion choose(boolean night, int roll) {

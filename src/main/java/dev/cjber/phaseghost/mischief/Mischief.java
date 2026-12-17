@@ -9,20 +9,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.CandleBlock;
-import net.minecraft.world.level.block.CandleCakeBlock;
-import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
 
+/** The harmless pranks a Ghost plays. Which blocks count is decided by {@link MischiefTags}. */
 public final class Mischief {
   private static final int VERTICAL_RADIUS = 3;
 
@@ -30,123 +28,102 @@ public final class Mischief {
 
   public static boolean playful(
       ServerLevel level, BlockPos center, RandomSource random, int radius) {
-    List<BlockPos> bells = new ArrayList<>();
-    List<BlockPos> openables = new ArrayList<>();
-    List<BlockPos> levers = new ArrayList<>();
-    for (BlockPos pos :
-        BlockPos.betweenClosed(
-            center.offset(-radius, -VERTICAL_RADIUS, -radius),
-            center.offset(radius, VERTICAL_RADIUS, radius))) {
+    List<Runnable> pranks = new ArrayList<>();
+    for (BlockPos pos : surroundings(center, radius)) {
       BlockPos found = pos.immutable();
       BlockState state = level.getBlockState(found);
-      Block block = state.getBlock();
-      if (block instanceof BellBlock) {
-        bells.add(found);
-      } else if (isOpenable(state)) {
-        openables.add(found);
-      } else if (block instanceof LeverBlock) {
-        levers.add(found);
+      if (state.is(MischiefTags.OFF_LIMITS) || isUpperHalf(state)) {
+        continue;
+      }
+      if (state.is(MischiefTags.BELLS) && state.getBlock() instanceof BellBlock bell) {
+        pranks.add(() -> bell.attemptToRing(level, found, Direction.UP));
+      } else if (state.is(MischiefTags.OPENABLES) && state.hasProperty(BlockStateProperties.OPEN)) {
+        pranks.add(() -> toggleOpen(level, found, state));
+      } else if (state.is(MischiefTags.LEVERS) && state.hasProperty(BlockStateProperties.POWERED)) {
+        pranks.add(() -> toggleLever(level, found, state));
+      } else if (state.is(MischiefTags.NOTE_BLOCKS) && canPlayNote(level, found, state)) {
+        pranks.add(() -> playNote(level, found, state));
       }
     }
-    int total = bells.size() + openables.size() + levers.size();
-    if (total == 0) {
-      return false;
-    }
-    int pick = random.nextInt(total);
-    if (pick < bells.size()) {
-      BlockPos bellPos = bells.get(pick);
-      BlockState bellState = level.getBlockState(bellPos);
-      if (bellState.getBlock() instanceof BellBlock bell) {
-        return bell.attemptToRing(level, bellPos, Direction.UP);
+    AABB box = new AABB(center).inflate(radius, VERTICAL_RADIUS, radius);
+    for (ItemFrame frame : level.getEntitiesOfClass(ItemFrame.class, box)) {
+      if (!frame.getItem().isEmpty()) {
+        pranks.add(() -> turnItem(frame));
       }
+    }
+    if (pranks.isEmpty()) {
       return false;
     }
-    pick -= bells.size();
-    if (pick < openables.size()) {
-      BlockPos pos = openables.get(pick);
-      return toggleOpen(level, pos, level.getBlockState(pos));
-    }
-    BlockPos pos = levers.get(pick - openables.size());
-    return toggleLever(level, pos, level.getBlockState(pos));
+    pranks.get(random.nextInt(pranks.size())).run();
+    return true;
   }
 
   public static boolean grumpy(
       ServerLevel level, BlockPos center, RandomSource random, int radius) {
-    List<BlockPos> lights = new ArrayList<>();
-    List<BlockPos> openables = new ArrayList<>();
-    for (BlockPos pos :
-        BlockPos.betweenClosed(
-            center.offset(-radius, -VERTICAL_RADIUS, -radius),
-            center.offset(radius, VERTICAL_RADIUS, radius))) {
+    List<Runnable> pranks = new ArrayList<>();
+    for (BlockPos pos : surroundings(center, radius)) {
       BlockPos found = pos.immutable();
       BlockState state = level.getBlockState(found);
-      Block block = state.getBlock();
-      if ((block instanceof CampfireBlock
-              || block instanceof CandleBlock
-              || block instanceof CandleCakeBlock)
+      if (state.is(MischiefTags.OFF_LIMITS) || isUpperHalf(state)) {
+        continue;
+      }
+      if (state.is(MischiefTags.SNUFFABLES)
           && state.hasProperty(BlockStateProperties.LIT)
           && state.getValue(BlockStateProperties.LIT)) {
-        lights.add(found);
-      } else if (isOpenable(state)
+        pranks.add(() -> extinguish(level, found, state));
+      } else if (state.is(MischiefTags.OPENABLES)
           && state.hasProperty(BlockStateProperties.OPEN)
           && state.getValue(BlockStateProperties.OPEN)) {
-        openables.add(found);
+        pranks.add(() -> toggleOpen(level, found, state));
       }
     }
-    int total = lights.size() + openables.size();
-    if (total == 0) {
+    if (pranks.isEmpty()) {
       return false;
     }
-    int pick = random.nextInt(total);
-    if (pick < lights.size()) {
-      return extinguish(level, lights.get(pick), level.getBlockState(lights.get(pick)));
-    }
-    BlockPos pos = openables.get(pick - lights.size());
-    return closeOpenable(level, pos, level.getBlockState(pos));
-  }
-
-  private static boolean isOpenable(BlockState state) {
-    Block block = state.getBlock();
-    if (block instanceof DoorBlock) {
-      return state.is(BlockTags.WOODEN_DOORS);
-    }
-    if (block instanceof TrapDoorBlock) {
-      return state.is(BlockTags.WOODEN_TRAPDOORS);
-    }
-    return block instanceof FenceGateBlock;
-  }
-
-  private static boolean toggleOpen(ServerLevel level, BlockPos pos, BlockState state) {
-    if (!state.hasProperty(BlockStateProperties.OPEN)) {
-      return false;
-    }
-    boolean open = !state.getValue(BlockStateProperties.OPEN);
-    level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
-    playOpenableSound(level, pos, state.getBlock(), open);
+    pranks.get(random.nextInt(pranks.size())).run();
     return true;
   }
 
-  private static boolean toggleLever(ServerLevel level, BlockPos pos, BlockState state) {
-    if (!(state.getBlock() instanceof LeverBlock)
-        || !state.hasProperty(BlockStateProperties.POWERED)) {
-      return false;
-    }
+  private static Iterable<BlockPos> surroundings(BlockPos center, int radius) {
+    return BlockPos.betweenClosed(
+        center.offset(-radius, -VERTICAL_RADIUS, -radius),
+        center.offset(radius, VERTICAL_RADIUS, radius));
+  }
+
+  /** A door is one prank, not two: its upper half follows the lower half. */
+  private static boolean isUpperHalf(BlockState state) {
+    return state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+        && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
+  }
+
+  private static void toggleOpen(ServerLevel level, BlockPos pos, BlockState state) {
+    boolean open = !state.getValue(BlockStateProperties.OPEN);
+    level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
+    playOpenableSound(level, pos, state.getBlock(), open);
+  }
+
+  private static void toggleLever(ServerLevel level, BlockPos pos, BlockState state) {
     boolean powered = !state.getValue(BlockStateProperties.POWERED);
     level.setBlock(pos, state.setValue(BlockStateProperties.POWERED, powered), Block.UPDATE_ALL);
     level.updateNeighborsAt(pos, state.getBlock());
     level.playSound(
         null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.6F, powered ? 0.6F : 0.5F);
-    return true;
   }
 
-  private static boolean closeOpenable(ServerLevel level, BlockPos pos, BlockState state) {
-    if (!state.hasProperty(BlockStateProperties.OPEN)
-        || !state.getValue(BlockStateProperties.OPEN)) {
-      return false;
-    }
-    level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, false), Block.UPDATE_ALL);
-    playOpenableSound(level, pos, state.getBlock(), false);
-    return true;
+  /** Mirrors a player punching the block: most instruments need open air above. */
+  private static boolean canPlayNote(ServerLevel level, BlockPos pos, BlockState state) {
+    return state.hasProperty(BlockStateProperties.NOTEBLOCK_INSTRUMENT)
+        && (state.getValue(BlockStateProperties.NOTEBLOCK_INSTRUMENT).worksAboveNoteBlock()
+            || level.getBlockState(pos.above()).isAir());
+  }
+
+  private static void playNote(ServerLevel level, BlockPos pos, BlockState state) {
+    level.blockEvent(pos, state.getBlock(), 0, 0);
+  }
+
+  private static void turnItem(ItemFrame frame) {
+    frame.setRotation(frame.getRotation() + 1);
+    frame.playSound(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.0F, 1.0F);
   }
 
   private static void playOpenableSound(
@@ -162,10 +139,7 @@ public final class Mischief {
     level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.8F, 1.05F);
   }
 
-  private static boolean extinguish(ServerLevel level, BlockPos pos, BlockState state) {
-    if (!state.hasProperty(BlockStateProperties.LIT) || !state.getValue(BlockStateProperties.LIT)) {
-      return false;
-    }
+  private static void extinguish(ServerLevel level, BlockPos pos, BlockState state) {
     level.setBlock(pos, state.setValue(BlockStateProperties.LIT, false), Block.UPDATE_ALL);
     level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 1.0F);
     level.sendParticles(
@@ -178,6 +152,5 @@ public final class Mischief {
         0.15,
         0.1,
         0.01);
-    return true;
   }
 }

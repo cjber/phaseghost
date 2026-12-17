@@ -17,6 +17,8 @@ class LocalisationTest {
       List.of(
           "entity.phaseghost.ghost",
           "item.phaseghost.ghost_spawn_egg",
+          "message.phaseghost.treats",
+          "message.phaseghost.befriended",
           "advancements.phaseghost.befriend_ghost.title",
           "advancements.phaseghost.befriend_ghost.description",
           "advancements.phaseghost.ruffled_ghost.title",
