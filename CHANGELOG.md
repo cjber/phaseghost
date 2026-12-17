@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- `config/phaseghost.json` configures natural spawning, spawn weight, prank radius, prank interval and mood duration. The mod works with the defaults and writes the file on first start.
+- Playful Ghosts flip levers.
+- Grumpy Ghosts snuff soul campfires and candle cakes.
+- Advancements A Familiar Spirit and Ruffled.
+- Ghosts drop a phantom membrane when killed.
+
+### Changed
+
+- The README and store description now cover the full feature set, compatibility and config.
+- Screenshots show each mood, including the lever, soul campfire and candle cake pranks and the A Familiar Spirit advancement.
+
 ## [1.0.0] - 2026-12-16
 
 - Add the Ghost mob, which drifts through walls, floors and doors.

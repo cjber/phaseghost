@@ -1,0 +1,40 @@
+{
+  "parent": "phaseghost:befriend_ghost",
+  "criteria": {
+    "hurt_ghost": {
+      "trigger": "minecraft:player_hurt_entity",
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "phaseghost:ghost"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:phantom_membrane",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.phaseghost.ruffled_ghost.title"
+    },
+    "description": {
+      "translate": "advancements.phaseghost.ruffled_ghost.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "requirements": [
+    [
+      "hurt_ghost"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

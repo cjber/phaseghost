@@ -1,5 +1,6 @@
 package dev.cjber.phaseghost.entity.goal;
 
+import dev.cjber.phaseghost.PhaseGhostMod;
 import dev.cjber.phaseghost.entity.PhaseGhost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 
 public class GhostMoodGoal extends Goal {
   private static final double TARGET_RANGE = 16.0;
-  private static final int PRANK_INTERVAL_TICKS = 70;
   private static final int IDLE_PRANK_INTERVAL_TICKS = 20;
   private static final int ACTION_INTERVAL_TICKS = 90;
 
@@ -90,7 +90,8 @@ public class GhostMoodGoal extends Goal {
     }
     if (this.prankCooldown == 0) {
       boolean pranked = this.ghost.tryMischief(level);
-      this.prankCooldown = pranked ? PRANK_INTERVAL_TICKS : IDLE_PRANK_INTERVAL_TICKS;
+      int interval = PhaseGhostMod.config().prankIntervalTicks;
+      this.prankCooldown = pranked ? interval : IDLE_PRANK_INTERVAL_TICKS;
     }
   }
 
@@ -212,7 +213,8 @@ public class GhostMoodGoal extends Goal {
     }
     if (this.prankCooldown == 0) {
       boolean pranked = this.ghost.tryMischief(level);
-      this.prankCooldown = pranked ? PRANK_INTERVAL_TICKS : IDLE_PRANK_INTERVAL_TICKS;
+      int interval = PhaseGhostMod.config().prankIntervalTicks;
+      this.prankCooldown = pranked ? interval : IDLE_PRANK_INTERVAL_TICKS;
     }
     if (this.actionCooldown == 0) {
       level.playSound(
