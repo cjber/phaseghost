@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
 ### Added
 
 - `config/phaseghost.json` configures natural spawning, spawn weight, prank radius, prank interval and mood duration. The mod works with the defaults and writes the file on first start.
