@@ -366,7 +366,9 @@ public final class ScreenshotMode {
   private static void setupFriendWarns(MinecraftServer server, ServerLevel level, int surface) {
     runCommand(server, level, "difficulty normal");
     runCommand(
-        server, level, "fill -6 " + surface + " -2 6 " + (surface + 3) + " -2 minecraft:stone_bricks");
+        server,
+        level,
+        "fill -6 " + surface + " -2 6 " + (surface + 3) + " -2 minecraft:stone_bricks");
     decorateFlowers(server, level, surface);
     Zombie zombie = EntityType.ZOMBIE.create(level);
     if (zombie != null) {
