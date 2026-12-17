@@ -10,6 +10,6 @@ export ALSOFT_DRIVERS=null
 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClient --console=plain
 mkdir -p docs/screenshots
 for shot in ghost-phases-blocks ghost-playful-lever ghost-grumpy-lights ghost-shy-hides \
-  ghost-curious-follows ghost-advancement; do
+  ghost-curious-follows ghost-advancement ghost-friend-warns; do
   mv "run/screenshots/${shot}.png" "docs/screenshots/${shot}.png"
 done

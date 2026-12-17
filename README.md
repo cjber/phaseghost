@@ -30,7 +30,7 @@ Install Phase Ghost on both the client and the server. Moods, pranks, spawning a
 
 Spawn a Ghost with `/summon phaseghost:ghost` or the Ghost Spawn Egg, then try:
 
-- Right-click it with glow berries, sweet berries, a cookie or an amethyst shard to make it Playful.
+- Right-click it with glow berries, sweet berries, a cookie or an amethyst shard to make it Playful. Do it three times to make it your friend.
 - Stand still and look straight at it for a second to make it Shy.
 - Hit it once to see its Grumpy side.
 - Watch it drift through a nearby stone wall.
@@ -48,12 +48,12 @@ Each mood changes how the Ghost moves and what pranks it plays. Small particles 
 
 | Mood | Particles | Movement | Pranks |
 |---|---|---|---|
-| Playful | Hearts | Orbits nearby players and mobs | Rings bells, toggles wooden doors, trapdoors and fence gates, and flips levers |
+| Playful | Hearts | Orbits nearby players and mobs | Rings bells, plays note blocks, turns items in item frames, toggles wooden doors, trapdoors and fence gates, and flips levers |
 | Curious | Sparkles | Follows nearby players, villagers and animals | None |
 | Shy | Cloud puffs | Backs away and hides inside a nearby solid block | None |
 | Grumpy | Angry marks | Keeps its distance and sulks | Snuffs campfires, soul campfires, candles and candle cakes, and closes open wooden doors, trapdoors and fence gates |
 
-Pranks never damage blocks, players or mobs. Doors, trapdoors, fence gates, levers and lights can be changed back by hand.
+Pranks never damage blocks, players or mobs. Doors, trapdoors, fence gates, levers, item frames and lights can be changed back by hand. Ghosts play no pranks while the `mobGriefing` game rule is off or `pranksEnabled` is `false` in the config.
 
 ### Changing its mood
 
@@ -62,6 +62,17 @@ Pranks never damage blocks, players or mobs. Doors, trapdoors, fence gates, leve
 - Hitting it makes it Grumpy.
 - Left alone, it changes mood on its own. Days favour Curious and Shy, and nights favour Playful and Grumpy.
 
+### Befriending a Ghost
+
+Feed a Ghost treats three times (the count is configurable) and the action bar tells you it is your friend. A friend:
+
+- follows you across the world and comes to you from up to 64 blocks away;
+- only ever feels Playful or Curious, and never hides from you or sulks at you;
+- makes hostile mobs within 12 blocks glow, even through walls, so you see them coming;
+- cannot be hurt by you, though other players can still hit it, and never despawns.
+
+The bond is saved with the Ghost. Feeding other players' friends only changes their mood.
+
 ### Advancements
 
 - A Familiar Spirit: feed a Ghost a treat.
@@ -69,7 +80,7 @@ Pranks never damage blocks, players or mobs. Doors, trapdoors, fence gates, leve
 
 ### Finding a Ghost
 
-Ghosts spawn rarely in the Overworld at night in dark places. You can also use the Ghost Spawn Egg from the Spawn Eggs creative tab or run `/summon phaseghost:ghost`. A killed Ghost drops a phantom membrane.
+Ghosts spawn rarely in the Overworld at night in dark places. They also haunt ancient cities, mineshafts, woodland mansions, strongholds and trial chambers, where they can appear in the dark at any hour. You can also use the Ghost Spawn Egg from the Spawn Eggs creative tab or run `/summon phaseghost:ghost`. A killed Ghost drops a phantom membrane.
 
 ### Configure
 
@@ -83,10 +94,18 @@ The mod writes `config/phaseghost.json` on first start and works with the defaul
 | `prankIntervalTicks` | `70` | Ticks between prank attempts, from 10 to 600 |
 | `minMoodTicks` | `400` | Shortest mood duration in ticks, from 40 to 24000 |
 | `maxMoodTicks` | `800` | Longest mood duration in ticks, from 40 to 24000 |
+| `pranksEnabled` | `true` | Set to `false` to stop every prank |
+| `hauntedStructures` | `true` | Whether Ghosts can spawn by day inside the haunted structures |
+| `treatsToBefriend` | `3` | Treats needed to befriend a Ghost, from 1 to 20 |
+| `warnRadius` | `12` | Blocks around a friend in which hostile mobs glow, from 0 to 32; 0 turns warnings off |
 
 Out-of-range values are clamped. If the file cannot be read, the mod logs a warning and uses the defaults.
 
 ## Screenshots
+
+![A friendly Ghost with a zombie glowing behind a stone brick wall](docs/screenshots/ghost-friend-warns.png)
+
+A friendly Ghost makes a zombie behind a wall glow, so the player sees it coming.
 
 ![A playful Ghost flips a floor lever](docs/screenshots/ghost-playful-lever.png)
 
@@ -112,6 +131,13 @@ The A Familiar Spirit advancement toast after feeding a Ghost.
 
 Phase Ghost runs on Minecraft 1.21.1 with Fabric Loader 0.20.1 or newer and Fabric API. Singleplayer and multiplayer servers are supported when the mod is installed on both sides. The mod adds one mob and a spawn egg; removing it leaves worlds loadable, though existing Ghosts are removed.
 
+For modpack makers and other mods, datapack tags control what Ghosts do:
+
+- Block tags `phaseghost:ghost_openables`, `ghost_levers`, `ghost_bells`, `ghost_note_blocks` and `ghost_snuffables` list the blocks Ghosts play with. A block needs its usual `open`, `powered` or `lit` property to take part.
+- `phaseghost:ghost_off_limits` lists blocks Ghosts never touch.
+- The entity type tag `phaseghost:ghost_ignores` lists mobs Ghosts never follow or warn about.
+- The structure tag `phaseghost:haunted` lists the structures Ghosts haunt.
+
 ## Development
 
 Gradle needs a Java 25 or newer runtime for Fabric Loom. The mod compiles for Java 21.
@@ -124,7 +150,7 @@ Gradle needs a Java 25 or newer runtime for Fabric Loom. The mod compiles for Ja
 ./scripts/capture.sh             # rebuild docs/screenshots on Xvfb with a fixed seed
 ```
 
-The unit tests in `src/test` cover config parsing and clamping, the mood table, and English localisation keys. The game tests in `src/gametest` cover block phasing, environmental damage, every mood, treat feeding and stare triggers, mood expiry, natural spawn rules, pranks, levers, the prank radius, loot, advancements and registration. CI runs the build and game tests on every push and ready pull request.
+The unit tests in `src/test` cover config parsing and clamping, the mood table, the spawn rule and English localisation keys. The game tests in `src/gametest` cover block phasing, environmental damage, every mood, treat feeding, befriending and warnings, stare triggers, mood expiry, natural spawn rules, pranks, tags, the `mobGriefing` rule, the prank radius, loot, advancements and registration. CI runs the build and game tests on every push and ready pull request.
 
 ## Contributing and security
 

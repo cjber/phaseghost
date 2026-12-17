@@ -1,6 +1,68 @@
 {
   "name": "Phase Ghost",
-  "summary": "Adds a floating ghost mob that drifts through blocks and plays harmless pranks driven by four moods.",
-  "categories": ["Mobs", "Adventure", "Game Mechanics"],
-  "game_versions": ["1.21.1"]
+  "slug": "phase-ghost",
+  "summary": "A ghost mob that drifts through walls, plays harmless pranks by mood and can become your friend.",
+  "categories": [
+    "mobs",
+    "adventure"
+  ],
+  "additional_categories": [
+    "game-mechanics"
+  ],
+  "loaders": [
+    "fabric"
+  ],
+  "game_versions": [
+    "1.21.1"
+  ],
+  "client_side": "required",
+  "server_side": "required",
+  "license_id": "MIT",
+  "source_url": "https://github.com/cjber/phaseghost",
+  "issues_url": "https://github.com/cjber/phaseghost/issues",
+  "icon": "media/icon-400.png",
+  "gallery": [
+    {
+      "file": "docs/screenshots/ghost-friend-warns.png",
+      "title": "Friendly Ghost warns of a zombie",
+      "description": "A friendly Ghost makes a zombie behind a wall glow, so the player sees it coming.",
+      "featured": true
+    },
+    {
+      "file": "docs/screenshots/ghost-phases-blocks.png",
+      "title": "Phasing through stone",
+      "description": "A playful Ghost beside a stone wall with hearts above its head.",
+      "featured": false
+    },
+    {
+      "file": "docs/screenshots/ghost-playful-lever.png",
+      "title": "Playful: flips a lever",
+      "description": "A playful Ghost flips a floor lever.",
+      "featured": false
+    },
+    {
+      "file": "docs/screenshots/ghost-grumpy-lights.png",
+      "title": "Grumpy: snuffs lights",
+      "description": "A grumpy Ghost snuffs a soul campfire and a candle cake, leaving smoke behind.",
+      "featured": false
+    },
+    {
+      "file": "docs/screenshots/ghost-shy-hides.png",
+      "title": "Shy: hides in walls",
+      "description": "A shy Ghost against a stone wall with cloud puffs beside it.",
+      "featured": false
+    },
+    {
+      "file": "docs/screenshots/ghost-curious-follows.png",
+      "title": "Curious: follows villagers",
+      "description": "A curious Ghost follows a villager across the grass, with sparkles above its head.",
+      "featured": false
+    },
+    {
+      "file": "docs/screenshots/ghost-advancement.png",
+      "title": "A Familiar Spirit",
+      "description": "The A Familiar Spirit advancement toast after feeding a Ghost.",
+      "featured": false
+    }
+  ]
 }

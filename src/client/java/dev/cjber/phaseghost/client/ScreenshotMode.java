@@ -21,8 +21,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -53,7 +57,8 @@ public final class ScreenshotMode {
     GRUMPY_LIGHTS,
     SHY_HIDES,
     CURIOUS_FOLLOWS,
-    ADVANCEMENT
+    ADVANCEMENT,
+    FRIEND_WARNS
   }
 
   private static final List<Shot> SHOTS =
@@ -64,7 +69,8 @@ public final class ScreenshotMode {
           new Shot("ghost-shy-hides", GhostEmotion.SHY, false, 1000, Scene.SHY_HIDES),
           new Shot(
               "ghost-curious-follows", GhostEmotion.CURIOUS, false, 1000, Scene.CURIOUS_FOLLOWS),
-          new Shot("ghost-advancement", GhostEmotion.PLAYFUL, true, 1000, Scene.ADVANCEMENT));
+          new Shot("ghost-advancement", GhostEmotion.PLAYFUL, true, 1000, Scene.ADVANCEMENT),
+          new Shot("ghost-friend-warns", GhostEmotion.CURIOUS, false, 1000, Scene.FRIEND_WARNS));
 
   private static boolean enabled;
   private static int state;
@@ -258,6 +264,7 @@ public final class ScreenshotMode {
         case SHY_HIDES -> setupShyHides(server, level, surface);
         case CURIOUS_FOLLOWS -> setupCuriousFollows(server, level, surface);
         case ADVANCEMENT -> setupAdvancement(server, level, surface);
+        case FRIEND_WARNS -> setupFriendWarns(server, level, surface);
       }
     });
   }
@@ -356,6 +363,23 @@ public final class ScreenshotMode {
     ghost.setNoAi(true);
   }
 
+  private static void setupFriendWarns(MinecraftServer server, ServerLevel level, int surface) {
+    runCommand(server, level, "difficulty normal");
+    runCommand(
+        server, level, "fill -6 " + surface + " -2 6 " + (surface + 3) + " -2 minecraft:stone_bricks");
+    decorateFlowers(server, level, surface);
+    Zombie zombie = EntityType.ZOMBIE.create(level);
+    if (zombie != null) {
+      zombie.moveTo(1.5, surface, -4.5, 0.0F, 0.0F);
+      zombie.setNoAi(true);
+      zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+      level.addFreshEntity(zombie);
+    }
+    PhaseGhost ghost =
+        spawnGhost(level, -1.0, surface + 1.2, 0.8, 10.0F, 0.0F, GhostEmotion.CURIOUS);
+    ghost.befriend(level.getServer().getPlayerList().getPlayers().getFirst());
+  }
+
   private static PhaseGhost spawnGhost(
       ServerLevel level,
       double x,
@@ -432,6 +456,13 @@ public final class ScreenshotMode {
         case ADVANCEMENT -> {
           runCommand(server, level, look(0.0, surface + 1.65, 3.6, -0.7, surface + 1.3, 0.3));
           runCommand(server, level, "advancement grant @a only phaseghost:befriend_ghost");
+        }
+        case FRIEND_WARNS -> {
+          runCommand(server, level, look(0.0, surface + 1.7, 4.2, 0.2, surface + 1.3, -1.0));
+          sendMoodParticles(level, ghost, ParticleTypes.HEART, 3, 0.02);
+          if (ghost != null) {
+            ghost.warnOfHostiles(level);
+          }
         }
       }
     });
