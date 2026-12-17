@@ -250,18 +250,17 @@ public class PhaseGhostGameTest implements FabricGameTest {
     PhaseGhost ghost = helper.spawn(ModEntities.GHOST, 1.5F, 2.0F, 3.5F);
     ghost.setEmotion(GhostEmotion.CURIOUS, 2000);
     int wallExitX = helper.absolutePos(new BlockPos(4, 2, 3)).getX();
-    helper.runAfterDelay(
-        100,
-        () -> {
-          helper.assertTrue(
-              ghost.getX() >= wallExitX,
-              "Curious Ghost should follow through the wall, x="
-                  + ghost.getX()
-                  + " want >= "
-                  + wallExitX);
-          helper.assertBlockPresent(Blocks.STONE, 3, 2, 3);
-          helper.succeed();
-        });
+    // The Ghost orbits the villager, so its position at one fixed tick depends on the orbit phase.
+    // Passing the wall at any point within the timeout proves it followed through the stone.
+    helper.succeedWhen(() -> {
+      helper.assertTrue(
+          ghost.getX() >= wallExitX,
+          "Curious Ghost should follow through the wall, x="
+              + ghost.getX()
+              + " want >= "
+              + wallExitX);
+      helper.assertBlockPresent(Blocks.STONE, 3, 2, 3);
+    });
   }
 
   @GameTest(template = EMPTY_STRUCTURE)
