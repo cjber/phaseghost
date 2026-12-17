@@ -18,7 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Changed
 
 - The README and store description now cover the full feature set, compatibility and config.
-- Screenshots show the Ghost passing through the ground and each mood, including the lever, soul campfire and candle cake pranks and the A Familiar Spirit advancement.
+- Screenshots show each mood, including the lever, soul campfire and candle cake pranks and the A Familiar Spirit advancement.
 
 ## [1.0.0] - 2026-12-16
 

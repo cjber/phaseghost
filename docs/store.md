@@ -57,9 +57,9 @@ Install Phase Ghost on both the client and the server. Singleplayer and multipla
 
 ## Screenshots
 
-![A Phase Ghost rises through the grass in front of a stone wall with hearts above its head](screenshots/ghost-phases-blocks.png)
+![A playful Ghost beside a stone wall with hearts above its head](screenshots/ghost-phases-blocks.png)
 
-A Phase Ghost rises through the grass in front of a stone wall with hearts above its head.
+A playful Ghost beside a stone wall with hearts above its head.
 
 ![A playful Ghost flips a floor lever](screenshots/ghost-playful-lever.png)
 
@@ -69,9 +69,9 @@ A playful Ghost flips a floor lever.
 
 A grumpy Ghost snuffs a soul campfire and a candle cake, leaving smoke behind.
 
-![A shy Ghost hides inside a stone wall](screenshots/ghost-shy-hides.png)
+![A shy Ghost against a stone wall](screenshots/ghost-shy-hides.png)
 
-A shy Ghost hides inside a stone wall with cloud puffs around it.
+A shy Ghost against a stone wall with cloud puffs beside it.
 
 ![A curious Ghost follows a villager across the grass](screenshots/ghost-curious-follows.png)
 

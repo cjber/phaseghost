@@ -7,9 +7,9 @@
 
 Phase Ghost adds a floating ghost mob to Fabric for Minecraft 1.21.1. It drifts through walls, floors and doors, and it plays harmless pranks that change with its mood.
 
-![A Phase Ghost rises through the grass in front of a stone wall with hearts above its head](docs/screenshots/ghost-phases-blocks.png)
+![A playful Ghost beside a stone wall with hearts above its head](docs/screenshots/ghost-phases-blocks.png)
 
-A Phase Ghost rises through the grass in front of a stone wall with hearts above its head.
+A playful Ghost beside a stone wall with hearts above its head.
 
 ## Install
 
@@ -96,9 +96,9 @@ A playful Ghost flips a floor lever.
 
 A grumpy Ghost snuffs a soul campfire and a candle cake, leaving smoke behind.
 
-![A shy Ghost hides inside a stone wall](docs/screenshots/ghost-shy-hides.png)
+![A shy Ghost against a stone wall](docs/screenshots/ghost-shy-hides.png)
 
-A shy Ghost hides inside a stone wall with cloud puffs around it.
+A shy Ghost against a stone wall with cloud puffs beside it.
 
 ![A curious Ghost follows a villager across the grass](docs/screenshots/ghost-curious-follows.png)
 
@@ -132,4 +132,4 @@ Read [CONTRIBUTING.md](https://github.com/cjber/.github/blob/main/CONTRIBUTING.m
 
 ## License
 
-MIT. See [LICENSE](LICENSE). See [docs/store.md](docs/store.md) for the store description.
+MIT. See [LICENSE](LICENSE).
